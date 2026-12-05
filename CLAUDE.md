@@ -1,0 +1,86 @@
+# nodus-delivery — Claude instructions
+
+## What this is, and where it sits
+
+Outbound delivery for multi-channel AI systems: `DeliveryPlan` (where to send,
+`plan.py`), chunkers that satisfy the `ChunkStrategy` protocol plus `strip_markdown`
+(`chunker.py`), and `DeliveryRouter`, which resolves a channel adapter, chunks, and sends
+each chunk in order (`router.py`). Published to **PyPI** as `nodus-delivery` (0.1.0 is
+the only release).
+
+It is a standalone package in the Nodus ecosystem (OpenClaw-derived group in the
+language repo's `docs/ecosystem/README.md`):
+
+- It does **not** depend on `nodus-lang`, and it is **not** a registered dependent: the
+  language repo's release gate (`C:\dev\Coding Language\tools\nodus_lang_dependents.json`)
+  does not run this suite.
+- Its one required dependency is **`nodus-channels>=0.1.0`** (`C:\dev\nodus-channels`):
+  `ChannelRegistry.get()`, the adapter's `send()` and `info.max_message_length`, and the
+  `Message` type that `plan_from_message` reads. A change to those in nodus-channels
+  breaks this package.
+- `C:\dev\claw` (repo `infinityclaw`) lists it as a dependency but does not import it.
+
+## Running and testing
+
+```powershell
+cd C:\dev\nodus-delivery
+& "C:/dev/Coding Language/.venv/Scripts/python.exe" -m pytest -q
+```
+
+The language repo's `.venv` has this package and `nodus-channels` installed editable from
+their checkouts, so the tests run against the **local** nodus-channels, not the published
+one. `pytest-asyncio` is required (`asyncio_mode = "auto"` in `pyproject.toml`).
+**There is no CI in this repo** (no `.github/workflows/`): a local run is the only check
+before merge.
+
+Ruff is not configured here and `ruff check .` is not clean (an unused import in a test).
+It is not a gate in this repo; do not read its output as a regression you caused.
+
+## Rules
+
+- **The code is the API; the README and the 0.1.0 CHANGELOG entry are not.** Checked
+  2026-12-05, the README's examples fail against the code. The real API:
+  `DeliveryRouter(registry)` and `await router.send(content, plan, *, chunker=None)`
+  (there is no `deliver()` and no `default_chunker`); `DeliveryPlan` has no `content`
+  or `strip_md` field, but has `chunk_size` and `preserve_markdown` (default `True`);
+  chunkers take no size argument at construction and are called as
+  `chunk(content, max_length)`; `plan_from_message(source, *, reply=True)` takes no
+  content. Read the module before writing an example or a test from the docs.
+- When `plan.chunk_size` is `None`, the router uses the adapter's
+  `info.max_message_length`, falling back to 4000 on any exception reading it.
+- Only the first chunk carries `reply_to_id`; empty chunks are skipped.
+- `llms.txt` still says "v0.1.0 — prepared, not yet published". It is published.
+
+## Version
+
+One place: `pyproject.toml` (`version =`). There is no `__version__` and no test that pins
+it.
+
+## Release
+
+1. `CHANGELOG.md` `[Unreleased]` → `[X.Y.Z] - date`; bump `pyproject.toml`. If the
+   release needs a newer nodus-channels, raise the floor in `dependencies` and publish
+   nodus-channels first.
+2. Run the suite. PR to `main` and merge it (`main` requires a PR).
+3. Clear `dist/` and `build/` (they hold the 0.1.0 build), then from a clean tree:
+   `python -m build` → `python -m twine check dist/*`.
+4. Because the local suite runs against the editable nodus-channels, install the built
+   wheel into a clean venv with the **published** nodus-channels and run the suite there.
+5. `python -m twine upload dist/nodus_delivery-X.Y.Z*` (account-scoped token in
+   `~/.pypirc`). **Never write a token into any file in any repo.**
+6. Tag `vX.Y.Z` and create the GitHub release **only after** the upload succeeds. No tag
+   or GitHub release exists for 0.1.0, although the CHANGELOG links to one.
+7. `pip install nodus-delivery==X.Y.Z` in a fresh venv to confirm. PyPI's JSON API and
+   simple index lag for minutes after an upload; that is not a failed upload.
+
+## Repo mechanics
+
+- **Default branch is `main`**, and merging requires a PR. Branch, PR, the user merges.
+- Commit with the `Co-Authored-By: Claude <model you are running> <noreply@anthropic.com>`
+  trailer.
+- A commit or PR body with `fix`/`close`/`resolve` before `#N` closes issue N on merge,
+  even after "not". Only use them for issues the change resolves.
+- `CHANGELOG.md` entries go in `[Unreleased]` in the same PR as the change.
+- `Session Handoff Summary.md` at the root is gitignored: local notes on where work
+  stopped, never committed.
+- Write files containing backslashes with the editor tools, not shell heredocs.
