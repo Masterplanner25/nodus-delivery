@@ -1,6 +1,6 @@
 # nodus-delivery
 
-> DeliveryPlan, SizeChunker, ParagraphChunker, MarkdownBlockChunker, DeliveryRouter.
+> DeliveryPlan, SizeChunker, ParagraphChunker, MarkdownBlockChunker, strip_markdown, DeliveryRouter (`await router.send(content, plan)`).
 > Part of the [Masterplan Infinite Weave](https://www.the-master-plan.com/) ecosystem.
 > Created by Shawn Knight.
 
@@ -8,12 +8,12 @@
 
 ## Status
 
-v0.1.0 — prepared, not yet published. All GitHub repos aligned at github.com/Masterplanner25.
+v0.1.0 — published on PyPI (https://pypi.org/project/nodus-delivery/). All GitHub repos aligned at github.com/Masterplanner25.
 
 ## Install
 
 ```
-pip install nodus-delivery  # once published
+pip install nodus-delivery
 pip install -e . --no-deps  # dev install
 ```
 
