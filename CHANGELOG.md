@@ -34,6 +34,11 @@ rules these are behaviour changes, so the next release is a minor (0.2.0).
     its underscores.
   - **A single word between underscores** (`__init__`, `_word_`) is left as
     written. Multi-word `_emphasis_` and `__strong__` are still stripped.
+- **#7: `DeliveryRouter.send` dropped `reply_to_id` when the first chunk was blank.**
+  It attached the reply to the chunk at index 0, but whitespace-only chunks are
+  skipped. So when chunk 0 was blank (for example `SizeChunker` on content starting
+  with more whitespace than `max_length`), no message quoted the original. The first
+  chunk actually sent now carries it.
 
 ### Added
 

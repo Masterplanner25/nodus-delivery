@@ -78,14 +78,17 @@ class DeliveryRouter:
         message_ids: list[str] = []
         prev_id: str | None = plan.reply_to_id
 
-        for i, chunk in enumerate(chunks):
+        for chunk in chunks:
             if not chunk.strip():
                 continue
+            # The first chunk *sent* quotes the original. Through 0.1.0 this was
+            # the chunk at index 0, so a blank first chunk, which is skipped,
+            # took the reply with it (#7).
             msg_id = await adapter.send(
                 chunk,
                 plan.peer_id or "",
                 thread_id=plan.thread_id,
-                reply_to_id=prev_id if i == 0 else None,
+                reply_to_id=prev_id,
             )
             message_ids.append(msg_id)
             # Subsequent chunks don't quote the original
