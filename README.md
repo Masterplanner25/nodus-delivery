@@ -228,19 +228,29 @@ to=U123 reply_to=M1 'Here is my response.'
 from nodus_delivery import strip_markdown
 
 print(repr(strip_markdown("# Title\n\n**bold**, *italic* and [link](https://example.com)")))
-print(repr(strip_markdown("**bold** and `code` and [link](url)")))
+print(repr(strip_markdown("Run `pip install nodus`, then call my_var_name.__init__ and _say it softly_")))
+print(repr(strip_markdown("```python\n# setup\ndef f(**kwargs): ...\n```")))
 ```
 
 Output:
 
 ```
 'Title\n\nbold, italic and link'
-'bold and  and link'
+'Run pip install nodus, then call my_var_name.__init__ and say it softly'
+'# setup\ndef f(**kwargs): ...'
 ```
 
-Note what the second line shows: fenced code blocks and inline code are
-**removed with their contents**, not unwrapped. `_..._` is treated as italics,
-so `my_var_name` becomes `myvarname`.
+Formatting markers are removed and the text they wrap is kept:
+- **Code:** fenced blocks (` ``` ` or `~~~`) and inline code keep their contents
+  exactly. Only the fences, the language name and the backticks go, and no other
+  rule applies inside code: a `# comment` line in a block is not a header.
+- **Underscore emphasis** counts only at word boundaries, so `my_var_name` keeps
+  its underscores. A single word between underscores, such as `__init__` or
+  `_word_`, is left as written, since in agent output it's more often a name
+  than emphasis.
+
+Through 0.1.0, code was deleted with its contents, and `my_var_name` became
+`myvarname` (#4).
 
 Useful when delivering to channels that don't render markdown (e.g., SMS,
 voice); `DeliveryPlan(preserve_markdown=False)` applies it automatically.

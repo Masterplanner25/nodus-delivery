@@ -116,6 +116,36 @@ def test_strip_plain_text_unchanged():
     assert strip_markdown(text) == text
 
 
+# ── #4: strip formatting, keep the text it wraps ──────────────────────────────
+
+def test_strip_keeps_code_contents():
+    # Through 0.1.0: 'Run  then:\n\nDone.'
+    text = "Run `pip install nodus` then:\n\n```\nnodus run main.nd\n```\nDone."
+    assert strip_markdown(text) == "Run pip install nodus then:\n\nnodus run main.nd\nDone."
+
+
+def test_strip_keeps_underscores_in_identifiers():
+    # Through 0.1.0: 'set myvarname and init'
+    assert strip_markdown("set my_var_name and __init__") == "set my_var_name and __init__"
+    assert strip_markdown("_word_ and __init__.py and _private_var") == (
+        "_word_ and __init__.py and _private_var")
+
+
+def test_strip_still_removes_underscore_emphasis_around_phrases():
+    assert strip_markdown("_emphasised words_ and __strong words__") == (
+        "emphasised words and strong words")
+
+
+def test_strip_leaves_code_untouched_by_other_rules():
+    block = "# a comment\n- not a bullet\n1. not a list\n> not a quote\ndef f(**kwargs): return a_b_c"
+    assert strip_markdown("```python\n" + block + "\n```") == block
+    assert strip_markdown("x `a*b*c` y *it*") == "x a*b*c y it"
+
+
+def test_strip_keeps_blank_lines_inside_code():
+    assert strip_markdown("~~~\nraw\n\n\n\nkept\n~~~") == "raw\n\n\n\nkept"
+
+
 # ── #3: an oversize paragraph or block is split at max_length ─────────────────
 
 _LONG_PARA = ("word " * 1000).strip()          # 4999 chars, one paragraph
