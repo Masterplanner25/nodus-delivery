@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nodus-delivery"
-version = "0.1.0"
+version = "0.2.0"
 description = "Outbound routing, chunking, and delivery planning for multi-channel AI systems"
 authors = [{ name = "Shawn Knight" }]
 license = "MIT"

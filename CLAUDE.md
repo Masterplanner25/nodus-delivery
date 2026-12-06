@@ -5,8 +5,8 @@
 Outbound delivery for multi-channel AI systems: `DeliveryPlan` (where to send,
 `plan.py`), chunkers that satisfy the `ChunkStrategy` protocol plus `strip_markdown`
 (`chunker.py`), and `DeliveryRouter`, which resolves a channel adapter, chunks, and sends
-each chunk in order (`router.py`). Published to **PyPI** as `nodus-delivery` (0.1.0 is
-the only release).
+each chunk in order (`router.py`). Published to **PyPI** as `nodus-delivery` (0.1.0;
+0.2.0 on 2026-12-06, which changed chunker and `strip_markdown` output: #3, #4).
 
 It is a standalone package in the Nodus ecosystem (OpenClaw-derived group in the
 language repo's `docs/ecosystem/README.md`):
@@ -86,7 +86,8 @@ it.
 5. `python -m twine upload dist/nodus_delivery-X.Y.Z*` (account-scoped token in
    `~/.pypirc`). **Never write a token into any file in any repo.**
 6. Tag `vX.Y.Z` and create the GitHub release **only after** the upload succeeds. No tag
-   or GitHub release exists for 0.1.0; the CHANGELOG link points at PyPI.
+   or GitHub release exists for 0.1.0; the CHANGELOG link points at PyPI. `v0.2.0` has
+   both.
 7. `pip install nodus-delivery==X.Y.Z` in a fresh venv to confirm. PyPI's JSON API and
    simple index lag for minutes after an upload; that is not a failed upload.
 
