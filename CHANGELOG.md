@@ -39,6 +39,22 @@ rules these are behaviour changes, so the next release is a minor (0.2.0).
   skipped. So when chunk 0 was blank (for example `SizeChunker` on content starting
   with more whitespace than `max_length`), no message quoted the original. The first
   chunk actually sent now carries it.
+- **#9: a chunk size below 1 hung forever.** With `max_length <= 0`, `SizeChunker`
+  found no split point and looped, appending empty chunks. `ParagraphChunker` and
+  `MarkdownBlockChunker` reached the same loop through their fallback. So
+  `DeliveryPlan(chunk_size=0)`, or an adapter reporting `max_message_length=0`,
+  hung `DeliveryRouter.send` with nothing sent and no error. Now:
+  - the three chunkers raise `ValueError` for `max_length < 1`, whatever the
+    content;
+  - `send` raises `ValueError` before chunking, naming where the size came from
+    (`plan.chunk_size` or the adapter's `info.max_message_length`), so a custom
+    chunker never receives it.
+- **#5: `DeliveryPlan.metadata` was documented as passed to the adapter.** Its
+  docstring said "Channel-specific extras passed through to the adapter", but the
+  router never read it. The behaviour is unchanged, since passing it through would
+  add an argument every adapter's `send()` must accept. The docstring now says it is
+  free-form data for the caller, which the README already said, and a test pins that
+  the adapter never receives it.
 
 ### Added
 

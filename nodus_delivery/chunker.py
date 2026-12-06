@@ -18,10 +18,18 @@ class ChunkStrategy(Protocol):
         ...
 
 
+def _check_max_length(max_length: int) -> None:
+    # Below 1 there is no split point: SizeChunker looped forever, appending
+    # empty chunks, and so did the other two through their fallback (#9).
+    if max_length < 1:
+        raise ValueError(f"max_length must be at least 1, got {max_length}")
+
+
 class SizeChunker:
     """Split content at word boundaries, never exceeding *max_length* chars per chunk."""
 
     def chunk(self, content: str, max_length: int) -> list[str]:
+        _check_max_length(max_length)
         if not content:
             return []
         if len(content) <= max_length:
@@ -56,6 +64,7 @@ class ParagraphChunker:
         self._fallback_size = fallback_size
 
     def chunk(self, content: str, max_length: int) -> list[str]:
+        _check_max_length(max_length)
         if not content:
             return []
         if len(content) <= max_length:
@@ -103,6 +112,7 @@ class MarkdownBlockChunker:
         self._fallback_size = fallback_size
 
     def chunk(self, content: str, max_length: int) -> list[str]:
+        _check_max_length(max_length)
         if not content:
             return []
         if len(content) <= max_length:

@@ -115,7 +115,9 @@ DeliveryPlan(channel_id='slack', peer_id='U123', thread_id='T456', reply_to_id='
 
 Chunkers take no size at construction; the maximum length is passed on each
 call as `chunk(content, max_length)`. Any object with that method satisfies
-`ChunkStrategy` — no inheritance needed.
+`ChunkStrategy` — no inheritance needed. The built-in chunkers raise
+`ValueError` for a `max_length` below 1. Through 0.1.0 they never returned
+(#9).
 
 ### SizeChunker
 
@@ -215,6 +217,11 @@ to=U123 reply_to=M1 'Here is my response.'
 ```
 
 - If no adapter is registered for `plan.channel_id`, `send` raises `KeyError`.
+- If the chunk size is below 1 (`plan.chunk_size=0`, or an adapter reporting
+  `max_message_length=0`), `send` raises `ValueError` naming where the size came
+  from, before chunking or sending anything. Through 0.1.0 it hung (#9).
+- `plan.metadata` is not read and not passed to the adapter: it's for the
+  caller's own use.
 - `chunker=` overrides the strategy for one call; the default is `SizeChunker()`.
 - Chunk size is `plan.chunk_size`, else the adapter's `info.max_message_length`,
   else 4000 if reading `info` raises.

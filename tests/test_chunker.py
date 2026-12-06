@@ -175,3 +175,37 @@ def test_an_oversize_code_block_is_split_at_max_length():
     chunks = MarkdownBlockChunker().chunk("intro\n\n" + code, 300)
     assert chunks[0] == "intro"
     assert max(len(c) for c in chunks) <= 300
+
+
+# ── #9: a max_length below 1 raises instead of looping forever ─────────────────
+
+import subprocess
+import sys
+
+
+_BELOW_ONE = """
+from nodus_delivery import MarkdownBlockChunker, ParagraphChunker, SizeChunker
+for cls in (SizeChunker, ParagraphChunker, MarkdownBlockChunker):
+    for max_length in (0, -5):
+        for content in ("abc def", "", "x" * 50):
+            try:
+                cls().chunk(content, max_length)
+                print(cls.__name__, max_length, len(content), "returned")
+            except ValueError as exc:
+                print(cls.__name__, max_length, len(content), exc)
+"""
+
+
+def test_a_max_length_below_one_raises_and_never_hangs():
+    # In a subprocess with a time limit: through 0.1.0 a max_length below 1
+    # looped forever, and a regression must fail the suite, not hang it.
+    try:
+        out = subprocess.run([sys.executable, "-c", _BELOW_ONE],
+                             capture_output=True, text=True, timeout=20)
+    except subprocess.TimeoutExpired:
+        pytest.fail("a chunker hung on a max_length below 1 (#9)")
+    lines = out.stdout.splitlines()
+    assert len(lines) == 18, out.stdout + out.stderr
+    for line in lines:
+        name, max_length, length, result = line.split(" ", 3)
+        assert result == f"max_length must be at least 1, got {max_length}", line

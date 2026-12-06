@@ -166,3 +166,55 @@ async def test_without_a_reply_to_id_no_chunk_quotes_anything():
     plan = DeliveryPlan(channel_id="slack", peer_id="U1")
     await DeliveryRouter(registry).send("x", plan, chunker=_FixedChunks(["", "a", "b"]))
     assert _reply_ids(adapter) == [("a", None), ("b", None)]
+
+
+# ── #9: a chunk size below 1 raises, naming its source ────────────────────────
+# Each passes a chunker that cannot hang, so a regression here fails instead of
+# hanging the suite. The built-in chunkers' own check is tested in a subprocess
+# in test_chunker.py.
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("size", [0, -1])
+async def test_a_plan_chunk_size_below_one_raises(size):
+    registry, adapter = _make_registry()
+    plan = DeliveryPlan(channel_id="slack", peer_id="U1", chunk_size=size)
+    with pytest.raises(ValueError, match=f"got {size} from plan.chunk_size"):
+        await DeliveryRouter(registry).send("hello", plan, chunker=_FixedChunks(["hello"]))
+    adapter.send.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_an_adapter_max_message_length_of_zero_raises():
+    registry, adapter = _make_registry(max_length=0)
+    plan = DeliveryPlan(channel_id="slack", peer_id="U1")
+    with pytest.raises(ValueError, match="got 0 from adapter 'slack' info.max_message_length"):
+        await DeliveryRouter(registry).send("hello", plan, chunker=_FixedChunks(["hello"]))
+    adapter.send.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_a_custom_chunker_never_sees_a_bad_size():
+    registry, _ = _make_registry()
+    seen = []
+
+    class Recording:
+        def chunk(self, content, max_length):
+            seen.append(max_length)
+            return [content]
+
+    with pytest.raises(ValueError):
+        await DeliveryRouter(registry).send("hi", DeliveryPlan(channel_id="slack", chunk_size=0),
+                                            chunker=Recording())
+    assert seen == []
+
+
+# ── #5: metadata stays with the plan ──────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_metadata_is_not_passed_to_the_adapter():
+    registry, adapter = _make_registry()
+    plan = DeliveryPlan(channel_id="slack", peer_id="U1", metadata={"type": "dm"})
+    await DeliveryRouter(registry).send("hi", plan)
+    (call,) = adapter.send.call_args_list
+    assert set(call.kwargs) == {"thread_id", "reply_to_id"}
+    assert "dm" not in repr(call)
