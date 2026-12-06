@@ -7,10 +7,14 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+---
+
+## [0.2.0] — 2026-12-06
+
 **Messages can come out differently for the same input:** an oversize paragraph
 or block is now split at `max_length` (#3), and `strip_markdown` keeps code and
 identifiers it used to delete or mangle (#4). Under the README's Compatibility
-rules these are behaviour changes, so the next release is a minor (0.2.0).
+rules these are behaviour changes, which is why this is a minor release.
 
 ### Fixed
 
@@ -116,4 +120,5 @@ Initial release.
 
 - **One required dependency:** `nodus-channels>=0.1.0`.
 
+[0.2.0]: https://github.com/Masterplanner25/nodus-delivery/releases/tag/v0.2.0
 [0.1.0]: https://pypi.org/project/nodus-delivery/0.1.0/

@@ -7,7 +7,7 @@ channel-appropriate chunks, and sends each chunk in order. Depends on
 [nodus-channels](https://github.com/Masterplanner25/nodus-channels) for the
 `ChannelRegistry` and `ChannelAdapter` protocol.
 
-> **Status:** v0.1.0 — published on [PyPI](https://pypi.org/project/nodus-delivery/) (the only release).
+> **Status:** v0.2.0 — published on [PyPI](https://pypi.org/project/nodus-delivery/).
 
 ---
 
