@@ -167,14 +167,29 @@ class MarkdownBlockChunker:
 
 # ── Markdown stripping ─────────────────────────────────────────────────────────
 
+# Code is set aside before the other rules run and put back afterwards with only
+# its fences or backticks removed, so the rules below never touch it (#4).
+_FENCED_CODE = re.compile(r"(```|~~~)[^\n]*\n?([\s\S]*?)\n?\1")   # opening line may name a language
+_INLINE_CODE = re.compile(r"`([^`]+)`")
+_PLACEHOLDER = re.compile(r"\x00(\d+)\x00")
+
+
+def _underscore_emphasis(match: "re.Match[str]") -> str:
+    inner = match.group(2)
+    # `__init__`, `_private_`: a lone identifier between underscores is far more
+    # often a name than emphasis in agent output, so it is left as written.
+    if re.fullmatch(r"\w+", inner):
+        return match.group(0)
+    return inner
+
+
 _MD_PATTERNS = [
-    (re.compile(r"```[\s\S]*?```"), ""),          # fenced code blocks
-    (re.compile(r"`[^`]+`"), ""),                  # inline code
     (re.compile(r"^#{1,6}\s*", re.MULTILINE), ""),# headers
     (re.compile(r"\*\*(.+?)\*\*"), r"\1"),         # bold
     (re.compile(r"\*(.+?)\*"), r"\1"),             # italic
-    (re.compile(r"__(.+?)__"), r"\1"),             # bold alt
-    (re.compile(r"_(.+?)_"), r"\1"),               # italic alt
+    # Underscore emphasis only at word boundaries, as CommonMark has it, so
+    # `my_var_name` keeps its underscores (#4).
+    (re.compile(r"(?<!\w)(__|_)(\S(?:[^\n]*?\S)?)\1(?!\w)"), _underscore_emphasis),
     (re.compile(r"~~(.+?)~~"), r"\1"),             # strikethrough
     (re.compile(r"\[([^\]]+)\]\([^)]+\)"), r"\1"), # links
     (re.compile(r"^[-*+]\s+", re.MULTILINE), ""),  # list bullets
@@ -184,10 +199,28 @@ _MD_PATTERNS = [
 
 
 def strip_markdown(content: str) -> str:
-    """Remove common markdown formatting, returning plain text."""
-    result = content
+    """Remove common markdown formatting, returning plain text.
+
+    Formatting markers go; the text they wrap stays. Code (fenced blocks and
+    inline) keeps its contents exactly, only the fences and backticks are
+    removed, and no other rule applies inside it. Underscore emphasis is
+    recognised only at word boundaries, and a single identifier between
+    underscores (``__init__``) is left as written.
+
+    Through 0.1.0 code was deleted with its contents, and ``my_var_name`` lost
+    its underscores (#4).
+    """
+    code: list[str] = []
+
+    def _set_aside(text: str) -> str:
+        code.append(text)
+        return f"\x00{len(code) - 1}\x00"
+
+    result = _FENCED_CODE.sub(lambda m: _set_aside(m.group(2)), content)
+    result = _INLINE_CODE.sub(lambda m: _set_aside(m.group(1)), result)
     for pattern, replacement in _MD_PATTERNS:
         result = pattern.sub(replacement, result)
-    # Collapse multiple blank lines
+    # Collapse multiple blank lines (outside code: it is still set aside here)
     result = re.sub(r"\n{3,}", "\n\n", result)
+    result = _PLACEHOLDER.sub(lambda m: code[int(m.group(1))], result)
     return result.strip()

@@ -7,9 +7,10 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-**Chunks can come out differently for the same input:** an oversize paragraph or
-block is now split at `max_length` (#3). Under the README's Compatibility rules
-that is a behaviour change, so the next release is a minor (0.2.0).
+**Messages can come out differently for the same input:** an oversize paragraph
+or block is now split at `max_length` (#3), and `strip_markdown` keeps code and
+identifiers it used to delete or mangle (#4). Under the README's Compatibility
+rules these are behaviour changes, so the next release is a minor (0.2.0).
 
 ### Fixed
 
@@ -21,6 +22,18 @@ that is a behaviour change, so the next release is a minor (0.2.0).
   them. They're now split at `min(max_length, fallback_size)`. `fallback_size`
   keeps its meaning as an upper bound on those pieces. The test that should have
   caught it asserted `len(chunk) <= 15 or True`.
+- **#4: `strip_markdown` deleted code and mangled identifiers.** It replaced fenced
+  code blocks and inline code with nothing, contents included, and treated any pair
+  of underscores as emphasis. So with `preserve_markdown=False`,
+  ``Run `pip install nodus` then:`` arrived as `Run  then:`, and `my_var_name` as
+  `myvarname`. Now:
+  - **Code** keeps its contents exactly. Only the fences, language name and
+    backticks are removed, and no other rule touches the inside of code (a
+    `# comment` line in a block stays).
+  - **Underscore emphasis** counts only at word boundaries, so `my_var_name` keeps
+    its underscores.
+  - **A single word between underscores** (`__init__`, `_word_`) is left as
+    written. Multi-word `_emphasis_` and `__strong__` are still stripped.
 
 ### Added
 
