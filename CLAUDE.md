@@ -38,18 +38,19 @@ It is not a gate in this repo; do not read its output as a regression you caused
 
 ## Rules
 
-- **The code is the API; the README and the 0.1.0 CHANGELOG entry are not.** Checked
-  2026-12-05, the README's examples fail against the code. The real API:
+- **The code is the API.** Until 2026-12-05 the README's examples and the 0.1.0
+  CHANGELOG entry described an API that never shipped; both were rewritten against the
+  code that day, with every README block run. The real API:
   `DeliveryRouter(registry)` and `await router.send(content, plan, *, chunker=None)`
   (there is no `deliver()` and no `default_chunker`); `DeliveryPlan` has no `content`
   or `strip_md` field, but has `chunk_size` and `preserve_markdown` (default `True`);
   chunkers take no size argument at construction and are called as
   `chunk(content, max_length)`; `plan_from_message(source, *, reply=True)` takes no
-  content. Read the module before writing an example or a test from the docs.
+  content. Read the module before writing an example or a test, and run any README
+  block you change.
 - When `plan.chunk_size` is `None`, the router uses the adapter's
   `info.max_message_length`, falling back to 4000 on any exception reading it.
 - Only the first chunk carries `reply_to_id`; empty chunks are skipped.
-- `llms.txt` still says "v0.1.0 — prepared, not yet published". It is published.
 
 ## Version
 
@@ -69,7 +70,7 @@ it.
 5. `python -m twine upload dist/nodus_delivery-X.Y.Z*` (account-scoped token in
    `~/.pypirc`). **Never write a token into any file in any repo.**
 6. Tag `vX.Y.Z` and create the GitHub release **only after** the upload succeeds. No tag
-   or GitHub release exists for 0.1.0, although the CHANGELOG links to one.
+   or GitHub release exists for 0.1.0; the CHANGELOG link points at PyPI.
 7. `pip install nodus-delivery==X.Y.Z` in a fresh venv to confirm. PyPI's JSON API and
    simple index lag for minutes after an upload; that is not a failed upload.
 
