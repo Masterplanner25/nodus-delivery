@@ -7,6 +7,21 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+**Chunks can come out differently for the same input:** an oversize paragraph or
+block is now split at `max_length` (#3). Under the README's Compatibility rules
+that is a behaviour change, so the next release is a minor (0.2.0).
+
+### Fixed
+
+- **#3: `ParagraphChunker` and `MarkdownBlockChunker` produced chunks longer than
+  `max_length`.** A paragraph or block longer than `max_length` was handed to
+  `SizeChunker` at `fallback_size` (default 4000) instead of `max_length`. So with a
+  channel limit below 4000 (a `chunk_size` of 2000, Discord, SMS), those chunks
+  broke the limit `ChunkStrategy` promises, and the platform rejected or truncated
+  them. They're now split at `min(max_length, fallback_size)`. `fallback_size`
+  keeps its meaning as an upper bound on those pieces. The test that should have
+  caught it asserted `len(chunk) <= 15 or True`.
+
 ### Added
 
 - **`py.typed`.** The package already had type hints, but without this marker mypy
