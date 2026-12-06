@@ -56,7 +56,7 @@ def test_paragraph_chunker_splits_on_paragraphs():
     result = ParagraphChunker().chunk(content, 15)
     assert len(result) >= 2
     for chunk in result:
-        assert len(chunk) <= 15 or True  # large para gets fallback chunked
+        assert len(chunk) <= 15
 
 
 def test_paragraph_chunker_respects_limit():
@@ -114,3 +114,34 @@ def test_strip_removes_code():
 def test_strip_plain_text_unchanged():
     text = "Just plain text without any formatting."
     assert strip_markdown(text) == text
+
+
+# ── #3: an oversize paragraph or block is split at max_length ─────────────────
+
+_LONG_PARA = ("word " * 1000).strip()          # 4999 chars, one paragraph
+
+
+@pytest.mark.parametrize("chunker", [ParagraphChunker(), MarkdownBlockChunker()],
+                         ids=lambda c: type(c).__name__)
+@pytest.mark.parametrize("max_length", [10, 100, 2000, 3999, 4000, 6000])
+def test_no_chunk_exceeds_max_length(chunker, max_length):
+    content = "short intro\n\n" + _LONG_PARA + "\n\nshort outro"
+    chunks = chunker.chunk(content, max_length)
+    # Through 0.1.0 the long paragraph was cut at fallback_size (4000).
+    assert max(len(c) for c in chunks) <= max_length
+    # Nothing lost or reordered: the words come back in order.
+    assert " ".join(chunks).split() == content.split()
+
+
+@pytest.mark.parametrize("cls", [ParagraphChunker, MarkdownBlockChunker])
+def test_a_smaller_fallback_size_still_limits_the_pieces(cls):
+    chunks = cls(fallback_size=50).chunk("intro\n\n" + _LONG_PARA, 1000)
+    assert chunks[0] == "intro"
+    assert max(len(c) for c in chunks[1:]) <= 50
+
+
+def test_an_oversize_code_block_is_split_at_max_length():
+    code = "```\n" + "\n".join(f"line {i} " * 5 for i in range(200)) + "\n```"
+    chunks = MarkdownBlockChunker().chunk("intro\n\n" + code, 300)
+    assert chunks[0] == "intro"
+    assert max(len(c) for c in chunks) <= 300

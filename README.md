@@ -138,9 +138,10 @@ Output:
 
 Splits on blank lines (`\n\n`) and packs consecutive paragraphs into one chunk
 while they fit in `max_length`. A single paragraph longer than `max_length` is
-split with `SizeChunker` at `fallback_size` (default 4000) characters, **not**
-at `max_length`, so with a `max_length` below `fallback_size` such chunks can
-exceed `max_length`.
+split with `SizeChunker` at `min(max_length, fallback_size)` characters
+(`fallback_size` defaults to 4000), so no chunk is longer than `max_length`.
+Through 0.1.0 it was split at `fallback_size` alone, so with a `max_length`
+below 4000 those pieces broke the limit (#3).
 
 ```python
 from nodus_delivery import ParagraphChunker
@@ -160,8 +161,9 @@ Output:
 Splits the text into blocks (separated by blank lines; a fenced ` ``` ` or
 `~~~` code block is one block, blank lines included) and packs blocks into
 chunks while they fit in `max_length`. A block longer than `max_length`,
-code blocks included, falls back to `SizeChunker` at `fallback_size` (default
-4000), the same way as `ParagraphChunker`.
+code blocks included, falls back to `SizeChunker` at
+`min(max_length, fallback_size)`, the same way as `ParagraphChunker`. A code
+block split that way loses its fences across chunks; one that fits stays whole.
 
 ```python
 from nodus_delivery import MarkdownBlockChunker

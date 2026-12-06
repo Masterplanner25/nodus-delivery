@@ -44,7 +44,11 @@ class ParagraphChunker:
     """Split on paragraph boundaries first; fall back to SizeChunker for long paragraphs.
 
     Args:
-        fallback_size: Max length passed to SizeChunker when a paragraph is too long.
+        fallback_size: Largest piece SizeChunker cuts an oversize paragraph into.
+            The piece is never longer than ``max_length`` either: the split is at
+            ``min(max_length, fallback_size)``. Through 0.1.0 it was at
+            ``fallback_size`` alone, so with a ``max_length`` below it (the
+            default is 4000) those pieces broke the limit (#3).
     """
 
     def __init__(self, fallback_size: int = 4000) -> None:
@@ -73,7 +77,7 @@ class ParagraphChunker:
                     chunks.append(current)
                 if len(para) > max_length:
                     # Paragraph itself is too long — fall back to size chunker
-                    chunks.extend(self._fallback.chunk(para, self._fallback_size))
+                    chunks.extend(self._fallback.chunk(para, min(max_length, self._fallback_size)))
                     current = ""
                 else:
                     current = para
@@ -86,11 +90,12 @@ class ParagraphChunker:
 class MarkdownBlockChunker:
     """Preserve code blocks, headers, and list items; split between them.
 
-    Never splits inside a fenced code block.  Falls back to SizeChunker when
-    an individual block exceeds *max_length*.
+    Never splits inside a fenced code block that fits in *max_length*.  Falls
+    back to SizeChunker when an individual block exceeds it.
 
     Args:
-        fallback_size: Max length for the internal SizeChunker fallback.
+        fallback_size: Largest piece SizeChunker cuts an oversize block into,
+            never more than ``max_length`` (see :class:`ParagraphChunker`).
     """
 
     def __init__(self, fallback_size: int = 4000) -> None:
@@ -116,7 +121,7 @@ class MarkdownBlockChunker:
                 if current:
                     chunks.append(current)
                 if len(block) > max_length:
-                    chunks.extend(self._fallback.chunk(block, self._fallback_size))
+                    chunks.extend(self._fallback.chunk(block, min(max_length, self._fallback_size)))
                     current = ""
                 else:
                     current = block
