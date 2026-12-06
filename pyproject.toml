@@ -7,10 +7,27 @@ name = "nodus-delivery"
 version = "0.1.0"
 description = "Outbound routing, chunking, and delivery planning for multi-channel AI systems"
 authors = [{ name = "Shawn Knight" }]
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.11"
+# CI runs the suite against the latest release and against this floor.
 dependencies = ["nodus-channels>=0.1.0"]
+keywords = ["nodus", "delivery", "chunking", "markdown", "messaging", "chat", "router"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: AsyncIO",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Communications :: Chat",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "pytest-asyncio>=0.21"]
@@ -18,10 +35,15 @@ dev = ["pytest>=8.0", "pytest-asyncio>=0.21"]
 [project.urls]
 Homepage = "https://github.com/Masterplanner25/nodus-delivery"
 Repository = "https://github.com/Masterplanner25/nodus-delivery"
+Changelog = "https://github.com/Masterplanner25/nodus-delivery/blob/main/CHANGELOG.md"
+Issues = "https://github.com/Masterplanner25/nodus-delivery/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["nodus_delivery*"]
+
+[tool.setuptools.package-data]
+nodus_delivery = ["py.typed"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

@@ -256,14 +256,51 @@ voice); `DeliveryPlan(preserve_markdown=False)` applies it automatically.
 
 ---
 
+## Compatibility
+
+Two kinds of code depend on this package: callers of the API, and the channel
+adapters the router sends through.
+
+**What the router needs from an adapter**, looked up by `plan.channel_id` in a
+nodus-channels `ChannelRegistry`:
+- `async send(content, peer_id, *, thread_id=None, reply_to_id=None)` returning
+  the platform's message ID. The router passes only these arguments.
+- `info.max_message_length`, read only when `plan.chunk_size` is `None`. The
+  router uses 4000 if reading it raises.
+
+The router doesn't check the adapter against the `ChannelAdapter` protocol, so
+an adapter that has just those members works.
+
+**What counts as breaking for callers:**
+
+| Change | Effect on existing code | Kind |
+|---|---|---|
+| New `DeliveryPlan` field with a default, at the end | None | Compatible |
+| `DeliveryPlan` field without a default, inserted earlier, removed or renamed | Positional or keyword construction breaks | Breaking |
+| `DeliveryRouter.send` / `plan_from_message` signature changes | Callers break | Breaking |
+| The router calls a new adapter member, or passes `send()` a new argument | Adapters that lack it break | Breaking |
+| A chunker or `strip_markdown` produces different output for the same input | Messages look different | Breaking (behaviour) |
+| New chunker, function or optional argument | None | Compatible |
+
+Before 1.0, a compatible change takes a patch release and a breaking change a
+minor release (0.x → 0.x+1). A breaking change's CHANGELOG entry opens by saying
+what breaks.
+
+This package works with every nodus-channels release from 0.1.0 on: CI runs the
+suite against the latest release and against 0.1.0. nodus-channels' own CI runs
+this suite against its changes.
+
+---
+
 ## Development
 
 ```bash
-pip install -e ".[dev]"
-# Also install nodus-channels for tests:
-pip install -e "C:/dev/nodus-channels"
+pip install -e ".[dev]"     # brings nodus-channels from PyPI
 pytest tests/ -q
 ```
+
+To test against an unreleased nodus-channels, install your checkout of it
+editable on top (`pip install -e ../nodus-channels`).
 
 ---
 
