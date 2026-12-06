@@ -18,7 +18,9 @@ class DeliveryPlan:
     reply_to_id:       Platform message ID to quote/reply to.
     chunk_size:        Max characters per chunk.  None = use ``ChannelInfo.max_message_length``.
     preserve_markdown: When False, strip markdown before sending.
-    metadata:          Channel-specific extras passed through to the adapter.
+    metadata:          Free-form data for the caller's own use. ``DeliveryRouter``
+                       neither reads it nor passes it to the adapter. Through
+                       0.1.0 this docstring said it was passed through (#5).
     """
 
     channel_id: str

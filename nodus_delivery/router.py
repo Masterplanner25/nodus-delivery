@@ -46,6 +46,8 @@ class DeliveryRouter:
 
         Raises:
             KeyError: If ``plan.channel_id`` is not registered.
+            ValueError: If the chunk size (``plan.chunk_size``, else the adapter's
+                ``info.max_message_length``) is below 1.
         """
         adapter = self._registry.get(plan.channel_id)
         if adapter is None:
@@ -62,11 +64,18 @@ class DeliveryRouter:
 
         # Determine chunk size
         chunk_size = plan.chunk_size
+        source = "plan.chunk_size"
         if chunk_size is None:
+            source = f"adapter {plan.channel_id!r} info.max_message_length"
             try:
                 chunk_size = adapter.info.max_message_length
             except Exception:
                 chunk_size = _DEFAULT_CHUNK_SIZE
+        # Checked here as well as in the built-in chunkers, so a custom chunker
+        # never sees it, and the error names where the bad value came from.
+        # Through 0.1.0 a size below 1 hung the send (#9).
+        if chunk_size < 1:
+            raise ValueError(f"chunk size must be at least 1, got {chunk_size} from {source}")
 
         # Chunk content
         strategy = chunker or SizeChunker()
