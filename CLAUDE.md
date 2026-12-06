@@ -30,8 +30,22 @@ cd C:\dev\nodus-delivery
 The language repo's `.venv` has this package and `nodus-channels` installed editable from
 their checkouts, so the tests run against the **local** nodus-channels, not the published
 one. `pytest-asyncio` is required (`asyncio_mode = "auto"` in `pyproject.toml`).
-**There is no CI in this repo** (no `.github/workflows/`): a local run is the only check
-before merge.
+
+**CI** (`.github/workflows/ci.yml`, since 2026-12-06) runs one job, `test`, on every push
+and PR. It tests against the **published** nodus-channels, which a local run doesn't:
+- pytest on Python 3.11, 3.12 and 3.13, the versions the classifiers list, against the
+  latest nodus-channels on PyPI. A new classifier needs a matching version in the job.
+- pytest again against nodus-channels 0.1.0, the floor `dependencies` declares. Raise
+  the floor in `pyproject.toml` and in this step together.
+- `build` + `twine check`.
+- From `/tmp`, an install of the wheel in a clean venv, checking three things: it
+  brings nodus-channels, it ships `py.typed` and `LICENSE`, and a minimal adapter
+  receives two chunks from `DeliveryRouter.send`.
+
+`test` is the required status check on `main`, with branches up to date, and the
+protection applies to admins. If the job is renamed, the protection rule has to change
+with it. nodus-channels' CI also runs this suite (its `dependents` job), so a change
+there that breaks this package shows up on that PR.
 
 Ruff is not configured here and `ruff check .` is not clean (an unused import in a test).
 It is not a gate in this repo; do not read its output as a regression you caused.
@@ -65,8 +79,9 @@ it.
 2. Run the suite. PR to `main` and merge it (`main` requires a PR).
 3. Clear `dist/` and `build/` (they hold the 0.1.0 build), then from a clean tree:
    `python -m build` → `python -m twine check dist/*`.
-4. Because the local suite runs against the editable nodus-channels, install the built
-   wheel into a clean venv with the **published** nodus-channels and run the suite there.
+4. Because the local suite runs against the editable nodus-channels, confirm the release
+   commit's CI run passed. It tests against the published nodus-channels, the latest
+   and the 0.1.0 floor.
 5. `python -m twine upload dist/nodus_delivery-X.Y.Z*` (account-scoped token in
    `~/.pypirc`). **Never write a token into any file in any repo.**
 6. Tag `vX.Y.Z` and create the GitHub release **only after** the upload succeeds. No tag

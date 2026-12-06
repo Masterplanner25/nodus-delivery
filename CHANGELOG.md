@@ -7,6 +7,22 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **`py.typed`.** The package already had type hints, but without this marker mypy
+  and other type checkers ignored them in an installed copy.
+- **PyPI metadata.** Adds classifiers (Python 3.11–3.13, `Framework :: AsyncIO`,
+  `Typing :: Typed`), keywords, and Changelog and Issues links. `license` is now the
+  SPDX expression `"MIT"` rather than the deprecated `{ text = ... }` table.
+- **README: "Compatibility".** Lists what the router needs from an adapter, and which
+  changes to the API or the chunkers' output break existing code.
+
+### Changed
+
+- **README and CONTRIBUTING development setup.** `pip install -e ".[dev]"` alone
+  brings nodus-channels from PyPI. The README told contributors to install it from
+  `C:/dev/nodus-channels`, a path on the maintainer's machine.
+
 ---
 
 ## [0.1.0] — 2026-05-30
