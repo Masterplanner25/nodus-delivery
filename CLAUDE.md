@@ -64,7 +64,8 @@ It is not a gate in this repo; do not read its output as a regression you caused
   block you change.
 - When `plan.chunk_size` is `None`, the router uses the adapter's
   `info.max_message_length`, falling back to 4000 on any exception reading it.
-- Only the first chunk carries `reply_to_id`; empty chunks are skipped.
+- Whitespace-only chunks are skipped, and the first chunk *sent* carries `reply_to_id`
+  (not the chunk at index 0: #7).
 
 ## Version
 

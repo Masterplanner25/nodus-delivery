@@ -33,6 +33,20 @@ def _make_source_message(channel_id="slack"):
     )
 
 
+class _FixedChunks:
+    """A chunker that returns the given chunks, whatever the content."""
+
+    def __init__(self, chunks):
+        self._chunks = chunks
+
+    def chunk(self, content, max_length):
+        return list(self._chunks)
+
+
+def _reply_ids(adapter):
+    return [(c.args[0], c.kwargs["reply_to_id"]) for c in adapter.send.call_args_list]
+
+
 # ── send ──────────────────────────────────────────────────────────────────────
 
 @pytest.mark.asyncio
@@ -116,3 +130,39 @@ def test_plan_from_message_no_reply():
     source = _make_source_message()
     plan = router.plan_from_message(source, reply=False)
     assert plan.reply_to_id is None
+
+
+# ── #7: the first chunk sent carries reply_to_id ──────────────────────────────
+
+@pytest.mark.asyncio
+async def test_a_skipped_blank_first_chunk_does_not_take_the_reply_with_it():
+    registry, adapter = _make_registry()
+    plan = DeliveryPlan(channel_id="slack", peer_id="U1", reply_to_id="M1")
+    await DeliveryRouter(registry).send("x", plan, chunker=_FixedChunks(["", "   ", "first", "second"]))
+    # Through 0.1.0: [('first', None), ('second', None)]
+    assert _reply_ids(adapter) == [("first", "M1"), ("second", None)]
+
+
+@pytest.mark.asyncio
+async def test_leading_whitespace_longer_than_the_limit_keeps_the_reply():
+    # The issue's reproduction: SizeChunker yields ['', 'hello world'].
+    registry, adapter = _make_registry(max_length=40)
+    plan = DeliveryPlan(channel_id="slack", peer_id="U1", reply_to_id="M1")
+    await DeliveryRouter(registry).send(" " * 50 + "hello world", plan)
+    assert _reply_ids(adapter) == [("hello world", "M1")]
+
+
+@pytest.mark.asyncio
+async def test_only_the_first_of_several_chunks_quotes_the_original():
+    registry, adapter = _make_registry()
+    plan = DeliveryPlan(channel_id="slack", peer_id="U1", reply_to_id="M1")
+    await DeliveryRouter(registry).send("x", plan, chunker=_FixedChunks(["a", "b", "c"]))
+    assert _reply_ids(adapter) == [("a", "M1"), ("b", None), ("c", None)]
+
+
+@pytest.mark.asyncio
+async def test_without_a_reply_to_id_no_chunk_quotes_anything():
+    registry, adapter = _make_registry()
+    plan = DeliveryPlan(channel_id="slack", peer_id="U1")
+    await DeliveryRouter(registry).send("x", plan, chunker=_FixedChunks(["", "a", "b"]))
+    assert _reply_ids(adapter) == [("a", None), ("b", None)]

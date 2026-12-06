@@ -95,7 +95,7 @@ plan = DeliveryPlan(
     channel_id="slack",       # registry key of the adapter to use
     peer_id="U123",           # recipient (None is sent to the adapter as "")
     thread_id="T456",         # optional: post in a thread
-    reply_to_id="M789",       # optional: quote/reply to a message (first chunk only)
+    reply_to_id="M789",       # optional: quote/reply to a message (first chunk sent only)
     chunk_size=2000,          # optional: max chars per chunk; None = adapter's info.max_message_length
     preserve_markdown=False,  # False = strip_markdown() before chunking (default True)
     metadata={"source": "agent"},  # free-form; DeliveryRouter.send() does not read it
@@ -218,7 +218,9 @@ to=U123 reply_to=M1 'Here is my response.'
 - `chunker=` overrides the strategy for one call; the default is `SizeChunker()`.
 - Chunk size is `plan.chunk_size`, else the adapter's `info.max_message_length`,
   else 4000 if reading `info` raises.
-- Only the first chunk carries `reply_to_id`; whitespace-only chunks are skipped.
+- Whitespace-only chunks are skipped, and the first chunk actually sent carries
+  `reply_to_id`. Through 0.1.0 it went to the chunk at index 0, so a skipped
+  blank first chunk took the reply with it (#7).
 
 ---
 
